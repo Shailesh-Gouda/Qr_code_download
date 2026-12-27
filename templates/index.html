@@ -1,29 +1,408 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>QR Code Generator</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <script src="{{ url_for('static', filename='script.js') }}"></script>
-
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QR Studio Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Sora:wght@700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch(e){}</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+<script defer src="{{ url_for('static', filename='script.js') }}"></script>
 </head>
 <body>
+<ul class="floating-bg" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ul>
 
-<h1>QR CODE GENERATOR</h1>
-
-<form action="/generate" method="POST">
-    <label for="qr">Add a link</label>
-    <input type="url" id="qr" name="qr_code" required placeholder="https://example.com">
-    <button type="submit">Generate QR code</button>
-</form>
-
-{% if qr %}
-    <h3>Your QR code:</h3>
-    <div class="image-center ">
-       <img src="{{ url_for('static', filename='qr.png') }}" alt="QR Code" width="200px">
+<nav class="navbar" id="top">
+  <div class="container nav-inner">
+    <a href="#top" class="brand-link">
+      {% if logo %}
+      <img src="{{ url_for('static', filename=logo) }}" alt="Logo" class="brand-logo" />
+      {% endif %}
+      <span class="brand-text">QR Studio Pro</span>
+    </a>
+    <div class="nav-links">
+      <a href="#builder">Builder</a>
+      <a href="#result">Result</a>
+      <a href="#site-footer">Contact</a>
     </div>
-    <button onclick="downloadQR()">Download QR Code</button>
-{% endif %}
+    <button type="button" class="theme-btn" id="themeBtn" aria-label="Switch theme">&#9680;</button>
+    <form action="{{ url_for('logout') }}" method="post" class="nav-inline">
+      <button type="submit" class="btn-nav">Logout</button>
+    </form>
+  </div>
+</nav>
 
+<header class="hero">
+  <div class="container">
+    <div>
+      <span class="badge">Text, links, WiFi, contacts</span>
+      <h1>QR Code <span class="hl">Generator</span></h1>
+      <p class="hero-copy">Build a QR code from text, links, contact info, WiFi, and more.</p>
+      <div class="hero-actions">
+        <a href="#builder" class="btn-primary">Create a QR code</a>
+        <a href="#result" class="btn-ghost">See my result</a>
+      </div>
+    </div>
+    <div class="hexes">
+      <button type="button" class="hex" data-go="custom"><span>Link</span></button>
+      <button type="button" class="hex" data-go="wifi"><span>WiFi</span></button>
+      <button type="button" class="hex" data-go="vcard"><span>Contact</span></button>
+    </div>
+  </div>
+</header>
+
+<main class="container app-grid" id="builder">
+  <section class="panel panel-form">
+    <div class="panel-head">
+      <h2>QR Builder</h2>
+      <button type="button" id="copyPayload" class="mini-btn">Copy Payload</button>
+    </div>
+    <p class="muted">Choose your mode, fill details, and style your QR code.</p>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="alert">{{ messages[0] }}</div>
+      {% endif %}
+    {% endwith %}
+
+    <form action="{{ url_for('generate_qr') }}" method="post" enctype="multipart/form-data" id="qrForm">
+      <div class="field-grid two">
+        <label>
+          Mode
+          <select name="mode" id="modeSelect">
+            <option value="custom">Custom Text / URL</option>
+            <option value="social">Social Profile</option>
+            <option value="email">Email</option>
+            <option value="phone">Phone</option>
+            <option value="sms">SMS</option>
+            <option value="wifi">WiFi</option>
+            <option value="location">Location (Geo)</option>
+            <option value="vcard">vCard Contact</option>
+            <option value="event">Event Calendar</option>
+          </select>
+        </label>
+        <label>
+          Quick Color Theme
+          <select id="colorPreset">
+            <option value="default">Ocean Classic</option>
+            <option value="sunset">Sunset Pop</option>
+            <option value="mint">Mint Fresh</option>
+            <option value="mono">Black & White</option>
+            <option value="midnight">Midnight Gold</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="chips" id="socialChips">
+        <button type="button" data-platform="facebook">Facebook</button>
+        <button type="button" data-platform="instagram">Instagram</button>
+        <button type="button" data-platform="youtube">YouTube</button>
+        <button type="button" data-platform="whatsapp">WhatsApp</button>
+        <button type="button" data-platform="x">X</button>
+        <button type="button" data-platform="linkedin">LinkedIn</button>
+        <button type="button" data-platform="telegram">Telegram</button>
+        <button type="button" data-platform="tiktok">TikTok</button>
+      </div>
+
+      <div class="mode-panel" data-mode="custom">
+        <label>
+          Text or URL
+          <textarea name="qr_code" id="customData" rows="3" placeholder="https://example.com or any text"></textarea>
+        </label>
+      </div>
+
+      <div class="mode-panel hidden" data-mode="social">
+        <div class="field-grid two">
+          <label>
+            Platform
+            <select name="social_platform" id="socialPlatform">
+              <option value="facebook">Facebook</option>
+              <option value="instagram">Instagram</option>
+              <option value="youtube">YouTube</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="x">X</option>
+              <option value="linkedin">LinkedIn</option>
+              <option value="telegram">Telegram</option>
+              <option value="tiktok">TikTok</option>
+              <option value="website">Website</option>
+            </select>
+          </label>
+          <label>
+            Username / URL / Number
+            <input type="text" name="social_handle" id="socialHandle" placeholder="@yourname or website.com" />
+          </label>
+        </div>
+        <div class="field-grid two" id="whatsappExtra">
+          <label>
+            Country Code
+            <input type="text" name="whatsapp_country" id="whatsappCountry" placeholder="91" inputmode="numeric" maxlength="4" />
+          </label>
+          <label>
+            WhatsApp Message
+            <input type="text" name="whatsapp_message" id="whatsappMessage" placeholder="Hello there" />
+          </label>
+        </div>
+      </div>
+
+      <div class="mode-panel hidden" data-mode="email">
+        <div class="field-grid two">
+          <label>
+            Email To
+            <input type="email" name="email_to" id="emailTo" placeholder="name@example.com" />
+          </label>
+          <label>
+            Subject
+            <input type="text" name="email_subject" id="emailSubject" placeholder="Subject" />
+          </label>
+        </div>
+        <label>
+          Body
+          <textarea name="email_body" id="emailBody" rows="2" placeholder="Email message"></textarea>
+        </label>
+      </div>
+
+      <div class="mode-panel hidden" data-mode="phone">
+        <label>
+          Phone Number
+          <input type="text" name="phone_number" id="phoneNumber" placeholder="10-digit number" inputmode="numeric" maxlength="10" />
+        </label>
+      </div>
+
+      <div class="mode-panel hidden" data-mode="sms">
+        <div class="field-grid two">
+          <label>
+            SMS Number
+            <input type="text" name="sms_number" id="smsNumber" placeholder="10-digit number" inputmode="numeric" maxlength="10" />
+          </label>
+          <label>
+            Message
+            <input type="text" name="sms_message" id="smsMessage" placeholder="Your message" />
+          </label>
+        </div>
+      </div>
+
+      <div class="mode-panel hidden" data-mode="wifi">
+        <div class="field-grid two">
+          <label>
+            WiFi Name (SSID)
+            <input type="text" name="wifi_ssid" id="wifiSsid" placeholder="Office_WiFi" />
+          </label>
+          <label>
+            Password
+            <input type="text" name="wifi_password" id="wifiPassword" placeholder="password" />
+          </label>
+        </div>
+        <div class="field-grid two">
+          <label>
+            Security
+            <select name="wifi_security" id="wifiSecurity">
+              <option value="WPA">WPA/WPA2</option>
+              <option value="WEP">WEP</option>
+              <option value="nopass">No Password</option>
+            </select>
+          </label>
+          <label class="check-wrap">
+            <input type="checkbox" name="wifi_hidden" id="wifiHidden" /> Hidden Network
+          </label>
+        </div>
+      </div>
+
+      <div class="mode-panel hidden" data-mode="location">
+        <div class="field-grid two">
+          <label>
+            Latitude
+            <input type="text" name="location_lat" id="locationLat" placeholder="37.7749" />
+          </label>
+          <label>
+            Longitude
+            <input type="text" name="location_lon" id="locationLon" placeholder="-122.4194" />
+          </label>
+        </div>
+      </div>
+
+      <div class="mode-panel hidden" data-mode="vcard">
+        <div class="field-grid two">
+          <label>
+            Full Name
+            <input type="text" name="vcard_name" id="vcardName" placeholder="John Doe" />
+          </label>
+          <label>
+            Organization
+            <input type="text" name="vcard_org" id="vcardOrg" placeholder="Acme Inc" />
+          </label>
+        </div>
+        <div class="field-grid two">
+          <label>
+            Job Title
+            <input type="text" name="vcard_title" id="vcardTitle" placeholder="Designer" />
+          </label>
+          <label>
+            Phone
+            <input type="text" name="vcard_phone" id="vcardPhone" placeholder="10-digit number" inputmode="numeric" maxlength="10" />
+          </label>
+        </div>
+        <div class="field-grid two">
+          <label>
+            Email
+            <input type="email" name="vcard_email" id="vcardEmail" placeholder="john@example.com" />
+          </label>
+          <label>
+            Website
+            <input type="text" name="vcard_website" id="vcardWebsite" placeholder="https://example.com" />
+          </label>
+        </div>
+        <label>
+          Address
+          <input type="text" name="vcard_address" id="vcardAddress" placeholder="221B Baker Street, London" />
+        </label>
+      </div>
+
+      <div class="mode-panel hidden" data-mode="event">
+        <div class="field-grid two">
+          <label>
+            Event Title
+            <input type="text" name="event_title" id="eventTitle" placeholder="Team Meetup" />
+          </label>
+          <label>
+            Event Location
+            <input type="text" name="event_location" id="eventLocation" placeholder="Main Hall" />
+          </label>
+        </div>
+        <div class="field-grid two">
+          <label>
+            Start Date/Time
+            <input type="datetime-local" name="event_start" id="eventStart" />
+          </label>
+          <label>
+            End Date/Time
+            <input type="datetime-local" name="event_end" id="eventEnd" />
+          </label>
+        </div>
+        <label>
+          Description
+          <textarea name="event_description" id="eventDescription" rows="2" placeholder="Event notes"></textarea>
+        </label>
+      </div>
+
+      <h3>Design Controls</h3>
+      <div class="field-grid two">
+        <label>
+          QR Color
+          <input type="color" name="fill_color" id="fillColor" value="#0f172a" />
+        </label>
+        <label>
+          Background Color
+          <input type="color" name="back_color" id="backColor" value="#ffffff" />
+        </label>
+      </div>
+
+      <div class="field-grid three">
+        <label>
+          Error Correction
+          <select name="error_level" id="errorLevel">
+            <option value="L">L - Smallest</option>
+            <option value="M" selected>M - Balanced</option>
+            <option value="Q">Q - Better for logo</option>
+            <option value="H">H - Max protection</option>
+          </select>
+        </label>
+        <label>
+          Dot Size <span id="boxSizeValue">10</span>
+          <input type="range" name="box_size" id="boxSize" min="4" max="30" value="10" />
+        </label>
+        <label>
+          Margin <span id="borderValue">4</span>
+          <input type="range" name="border" id="border" min="1" max="12" value="4" />
+        </label>
+      </div>
+
+      <div class="field-grid two">
+        <label>
+          Center Logo (optional)
+          <input type="file" name="logo" accept="image/*" />
+        </label>
+        <label>
+          Logo Size <span id="logoScaleValue">20%</span>
+          <input type="range" name="logo_scale" id="logoScale" min="10" max="35" value="20" />
+        </label>
+      </div>
+
+      <div class="field-grid three check-row">
+        <label class="check-wrap"><input type="checkbox" name="transparent_bg" /> Transparent background</label>
+        <label class="check-wrap"><input type="checkbox" name="pdf" /> Generate PDF</label>
+        <label class="check-wrap"><input type="checkbox" name="svg" checked /> Generate SVG</label>
+      </div>
+
+      <input type="hidden" name="qr_payload" id="qrPayload" />
+
+      <label>
+        Final QR Data
+        <textarea id="payloadPreview" rows="3" readonly placeholder="Auto-generated content appears here"></textarea>
+      </label>
+
+      <button type="submit" class="btn-primary">Generate QR Code</button>
+    </form>
+  </section>
+
+  <section class="panel panel-result" id="result">
+    <h2>Result</h2>
+    {% if qr %}
+    <div class="result-wrap">
+      <img src="{{ url_for('static', filename='qr.png') }}" alt="Generated QR" class="qr-image" />
+      <div class="download-row">
+        <a class="btn-secondary" href="{{ url_for('static', filename='qr.png') }}" download>Download PNG</a>
+        {% if pdf %}
+        <a class="btn-secondary" href="{{ url_for('static', filename='qr.pdf') }}" download>Download PDF</a>
+        {% endif %}
+        {% if svg %}
+        <a class="btn-secondary" href="{{ url_for('static', filename='qr.svg') }}" download>Download SVG</a>
+        {% endif %}
+      </div>
+      <label>
+        Encoded Content
+        <textarea rows="4" id="encodedContent" readonly>{{ qr_data }}</textarea>
+      </label>
+    </div>
+    {% else %}
+    <div class="placeholder">
+      <p>Your generated QR preview appears here.</p>
+      <p>Tip: Use error correction <strong>H</strong> for larger logos.</p>
+    </div>
+    {% endif %}
+
+    <div class="history-box">
+      <div class="history-head">
+        <h3>Recent Payloads</h3>
+        <button type="button" id="clearHistory" class="mini-btn">Clear</button>
+      </div>
+      <ul id="historyList"></ul>
+    </div>
+  </section>
+</main>
+
+<footer id="site-footer">
+  <div class="container footer-grid">
+    <div>
+      <h4>QR Studio Pro</h4>
+      <p>Quick QR codes with simple styling.</p>
+    </div>
+    <div>
+      <h5>Links</h5>
+      <a href="#builder">Builder</a>
+      <a href="#result">Downloads</a>
+      <a href="#top">Top</a>
+    </div>
+    <div>
+      <h5>Modes</h5>
+      <a href="#builder">Text / URL</a>
+      <a href="#builder">WiFi</a>
+      <a href="#builder">vCard / Event</a>
+    </div>
+    <div>
+      <h5>Contact</h5>
+      <a href="mailto:hello@example.com">hello@example.com</a>
+      <p class="copyright">Built with Flask.</p>
+    </div>
+  </div>
+</footer>
 </body>
 </html>
