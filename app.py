@@ -336,6 +336,11 @@ def init_db():
 init_db()
 
 
+@app.get('/healthz')
+def health_check():
+    return {'status': 'ok'}, 200
+
+
 def is_logged_in():
     return bool(session.get('user'))
 
@@ -710,4 +715,4 @@ def generate_qr():
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', '5000')), debug=False)
